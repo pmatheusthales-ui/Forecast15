@@ -1,0 +1,2910 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Forecast Inbound Penske</title>
+
+  <style>
+    :root{
+      --bg: #f5f7fb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --stroke: rgba(15,23,42,.10);
+      --stroke2: rgba(15,23,42,.14);
+
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+
+      --softGreen: rgba(22,163,74,.08);
+      --softAmber: rgba(217,119,6,.08);
+      --softRed: rgba(220,38,38,.06);
+
+      --shadow: 0 10px 30px rgba(15,23,42,.08);
+      --shadow2: 0 6px 16px rgba(15,23,42,.08);
+
+      --radius2: 22px;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+
+      /* Cores solicitadas */
+      --lightTone: #C8E6C9;
+      --mediumTone: #FFF9C4;
+      --heavyTone: #FFE0B2;
+
+      /* Destaques */
+      --accentBlue: #0070c0;
+      --accentGreen: #16a34a;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 10% 6%, rgba(37,99,235,0.08), transparent 58%),
+        radial-gradient(900px 600px at 85% 14%, rgba(22,163,74,0.06), transparent 55%),
+        radial-gradient(900px 700px at 50% 100%, rgba(217,119,6,0.06), transparent 60%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .wrap{ max-width: 1200px; margin: 0 auto; padding: 24px 18px 44px; }
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .title{ display:flex; flex-direction:column; gap: 6px; }
+    h1{ margin:0; font-size: clamp(20px, 2.4vw, 30px); letter-spacing: .2px; }
+    .subtitle{ margin:0; color: var(--muted); font-size: 13px; }
+
+    .actions{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      flex-wrap: wrap;
+      justify-content:flex-end;
+    }
+
+    .chip{
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.75);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      display:flex;
+      gap: 8px;
+      align-items:center;
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(10px);
+    }
+
+    .dot{
+      width: 8px; height:8px; border-radius:99px;
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(22,163,74,0.14);
+    }
+
+    button{
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.85);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      transition: 0.15s ease;
+      font-weight: 700;
+      box-shadow: var(--shadow2);
+    }
+    button:hover{ transform: translateY(-1px); background: #fff; }
+
+    /* Toggle Executivo/Detalhado (somente tiles do velocímetro) */
+    .viewToggle{
+      display:flex; align-items:center; gap:10px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.75);
+      box-shadow: var(--shadow2);
+    }
+    .viewLabel{
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 850;
+      white-space: nowrap;
+    }
+    .switch{ position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input{ opacity: 0; width: 0; height: 0; }
+    .slider{
+      position: absolute; cursor: pointer; inset: 0;
+      background: rgba(15,23,42,0.12);
+      border: 1px solid var(--stroke);
+      transition: .2s;
+      border-radius: 999px;
+    }
+    .slider:before{
+      position: absolute; content: "";
+      height: 18px; width: 18px;
+      left: 3px; top: 2px;
+      background: #fff;
+      border: 1px solid var(--stroke);
+      transition: .2s;
+      border-radius: 999px;
+      box-shadow: 0 6px 14px rgba(15,23,42,.12);
+    }
+    .switch input:checked + .slider{
+      background: rgba(37,99,235,0.18);
+      border-color: rgba(37,99,235,0.22);
+    }
+    .switch input:checked + .slider:before{ transform: translateX(20px); }
+
+    .grid{ display:grid; grid-template-columns: 1fr; gap: 14px; }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.98));
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius2);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      position: relative;
+      overflow:hidden;
+    }
+    .card::after{
+      content:"";
+      position:absolute;
+      inset: -90px -130px auto auto;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle at 40% 40%, rgba(37,99,235,0.10), transparent 62%);
+      transform: rotate(16deg);
+      pointer-events:none;
+    }
+
+    /* Bordas/sombras maiores */
+    .cardBlueAccent{
+      border-color: rgba(0,112,192,0.38);
+      box-shadow: 0 10px 30px rgba(0,112,192,0.14);
+    }
+    .cardGreenAccent{
+      border-color: rgba(22,163,74,0.28);
+      box-shadow: 0 10px 26px rgba(22,163,74,0.10);
+    }
+
+    /* Cards de classificação com cor */
+    .tone-light{ background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.98)); }
+    .tone-light::before{ content:""; position:absolute; inset:0; background: var(--lightTone); opacity: .55; pointer-events:none; }
+    .tone-medium{ background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.98)); }
+    .tone-medium::before{ content:""; position:absolute; inset:0; background: var(--mediumTone); opacity: .55; pointer-events:none; }
+    .tone-heavy{ background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.98)); }
+    .tone-heavy::before{ content:""; position:absolute; inset:0; background: var(--heavyTone); opacity: .55; pointer-events:none; }
+    .tone-light > *, .tone-medium > *, .tone-heavy > *{ position: relative; z-index: 1; }
+
+    .cardHeader{
+      display:flex; align-items:flex-start; justify-content:space-between;
+      gap: 10px; margin-bottom: 10px;
+      position: relative; z-index: 1;
+    }
+
+    .label{
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+    }
+
+    .value{
+      font-size: clamp(24px, 2.4vw, 38px);
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      margin: 6px 0 2px;
+      position: relative; z-index: 1;
+      display:flex;
+      flex-wrap:wrap;
+      align-items:baseline;
+      gap:0;
+    }
+
+    .unit{
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 6px;
+      font-weight: 800;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    /* separador e valores em R$ */
+    .sep{
+      margin: 0 10px;
+      color: rgba(100,116,139,0.75);
+      font-weight: 800;
+    }
+    .money{
+      font-size: clamp(16px, 1.8vw, 26px);
+      font-weight: 950;
+      color: rgba(15,23,42,0.88);
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    .moneyBelow{
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 950;
+      font-family: var(--mono);
+      color: rgba(15,23,42,0.78);
+      position: relative;
+      z-index: 1;
+    }
+
+    .mini{
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      display:flex;
+      gap: 8px;
+      align-items:center;
+      flex-wrap: wrap;
+      position: relative; z-index: 1;
+    }
+
+    .pill{
+      border: 1px solid var(--stroke);
+      background: rgba(15,23,42,0.04);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .pill.ok{ border-color: rgba(22,163,74,0.20); background: var(--softGreen); color: rgba(22,163,74,0.95); font-weight: 850; }
+    .pill.warn{ border-color: rgba(217,119,6,0.20); background: var(--softAmber); color: rgba(217,119,6,0.95); font-weight: 850; }
+    .pill.bad{ border-color: rgba(220,38,38,0.18); background: var(--softRed); color: rgba(220,38,38,0.95); font-weight: 850; }
+
+    /* ✅ amarelo quando +0..+1pp acima do planejado */
+    .pill.yellow{
+      border-color: rgba(234,179,8,0.28);
+      background: rgba(234,179,8,0.12);
+      color: rgba(161,98,7,0.95);
+      font-weight: 900;
+    }
+
+    .rightMeta{
+      font-size: 12px;
+      color: var(--muted);
+      display:flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content:flex-end;
+      align-items:center;
+      text-align:right;
+      position: relative; z-index: 1;
+    }
+
+    /* Linha planejado + classificação */
+    .kpiRow{
+      display:grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .kpiStack{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .totalCard{
+      padding: 14px 14px 10px;
+      display:flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 120px;
+    }
+    .totalCard .value{ margin: 2px 0 6px; }
+
+    /* ✅ Cards achatados */
+    .kpiMiniCard{
+      padding: 12px 14px 10px;
+      min-height: 92px;
+      height: 100%;
+      display:flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .kpiMiniCard .value{
+      margin: 2px 0 0;
+      font-size: clamp(18px, 1.8vw, 26px);
+    }
+
+    /* Recebido + Faltante */
+    .pairRow{display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+  align-items: stretch;
+}
+
+@media (max-width: 980px){
+  .pairRow{
+    grid-template-columns: 1fr;
+  }
+}
+
+    .editGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .editBox{
+      border: 1px solid var(--stroke2);
+      background: rgba(15,23,42,0.02);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .editBox .field label{
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .35px;
+      color: rgba(100,116,139,0.95);
+      font-weight: 800;
+    }
+    .editBox input{
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(15,23,42,0.14);
+      outline: none;
+    }
+    .editBox input:focus{
+      border-color: rgba(0,112,192,0.35);
+      box-shadow: 0 0 0 4px rgba(0,112,192,0.10);
+    }
+
+    .summaryBox{
+      border: 1px solid rgba(22,163,74,0.20);
+      background: var(--softGreen);
+      border-radius: 16px;
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap: 6px;
+    }
+    .summaryBox .value{ margin: 0; font-size: clamp(22px, 2vw, 34px); }
+
+    .cardAlert{ border-color: rgba(220,38,38,0.22); }
+    .summaryAlert{ border-color: rgba(220,38,38,0.18); background: var(--softRed); }
+    .pillAlert{ border-color: rgba(220,38,38,0.18); background: rgba(220,38,38,0.06); color: rgba(220,38,38,0.86); font-weight: 850; }
+
+    /* Gauge */
+    .gaugeCard{ margin-top: 14px; padding: 16px; }
+    .gaugeBody{
+      display:grid;
+      grid-template-columns: 240px 1fr;
+      gap: 14px;
+      align-items:start;
+      margin-top: 10px;
+    }
+    .gaugeSvg{ width: 300px; height: 200px; }
+
+    .gTiles{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-content:start;
+    }
+    .gTile{
+      border: 1px solid var(--stroke);
+      background: rgba(15,23,42,0.02);
+      border-radius: 16px;
+      padding: 10px 10px;
+      min-height: 74px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    
+/* ✅ AUMENTAR FONTE DOS DADOS ABAIXO DO GAUGE */
+.gTile .t{
+  font-size: 12px;     /* antes: 11px */
+  font-weight: 850;
+}
+
+.gTile .v{
+  font-size: 19px;       /* antes: 16px */
+  font-weight: 950;
+}
+
+.gTile .v span.unitSm{
+  font-size: 13.5px;     /* antes: 12px */
+  font-weight: 850;
+}
+    .gTile .v{
+      margin-top: 6px;
+      font-size: 16px;
+      font-weight: 950;
+      color: var(--text);
+      display:flex;
+      gap:6px;
+      align-items:baseline;
+      flex-wrap:wrap;
+    }
+    .gTile .v span.unitSm{
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    /* gTile status */
+    .gTile.neg { border-color: rgba(217,119,6,0.55); background: rgba(217,119,6,0.06); }
+    .gTile.pos { border-color: rgba(22,163,74,0.35); background: rgba(22,163,74,0.04); }
+
+    /* Internos coloridos */
+    .cardBlueAccent .gTile{
+      border-color: rgba(0,112,192,0.35);
+      box-shadow: 0 6px 16px rgba(0,112,192,0.12);
+      background: rgba(0,112,192,0.02);
+    }
+    .cardBlueAccent .gTile.neg{
+      border-color: rgba(217,119,6,0.55);
+      box-shadow: 0 6px 16px rgba(217,119,6,0.18);
+      background: rgba(217,119,6,0.06);
+    }
+    .cardBlueAccent .gTile.pos{
+      border-color: rgba(22,163,74,0.35);
+      box-shadow: 0 6px 16px rgba(22,163,74,0.14);
+      background: rgba(22,163,74,0.04);
+    }
+
+    /* badge do status do gauge */
+    .badgeSoft{
+      border: 1px solid var(--stroke);
+      background: rgba(15,23,42,0.04);
+      color: rgba(100,116,139,0.95);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+    .badgeSoft.ok{
+      border-color: rgba(22,163,74,0.22);
+      background: rgba(22,163,74,0.10);
+      color: rgba(22,163,74,0.95);
+    }
+    .badgeSoft.warn{
+      border-color: rgba(217,119,6,0.22);
+      background: rgba(217,119,6,0.10);
+      color: rgba(217,119,6,0.95);
+    }
+    .badgeSoft.bad{
+      border-color: rgba(220,38,38,0.20);
+      background: rgba(220,38,38,0.10);
+      color: rgba(220,38,38,0.95);
+    }
+
+    /* Painel no rodapé */
+    details.panelDetails{
+      border-radius: var(--radius2);
+      margin-top: 14px;
+    }
+    details.panelDetails > summary{
+      list-style:none;
+      cursor:pointer;
+      user-select:none;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius2);
+      background: rgba(255,255,255,0.88);
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(12px);
+    }
+    details.panelDetails > summary::-webkit-details-marker{ display:none; }
+    .sumLeft{ display:flex; flex-direction:column; gap: 4px; }
+    .sumTitle{ font-weight: 900; font-size: 14px; letter-spacing: .15px; }
+    .sumSub{ font-size: 12px; color: var(--muted); font-weight: 600; }
+    .chev{
+      width: 38px; height: 38px;
+      border-radius: 14px;
+      display:grid; place-items:center;
+      border: 1px solid var(--stroke);
+      background: rgba(15,23,42,0.03);
+      transition: transform .15s ease;
+      flex: 0 0 auto;
+    }
+    details[open] .chev{ transform: rotate(180deg); }
+    .panelBody{
+      margin-top: 12px;
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius2);
+      background: rgba(255,255,255,0.90);
+      box-shadow: var(--shadow2);
+      padding: 14px;
+      backdrop-filter: blur(10px);
+    }
+    .form{ display:grid; gap: 10px; }
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field{ display:flex; flex-direction:column; gap: 6px; }
+    .field label{ font-size: 12px; color: var(--muted); font-weight: 650; }
+    .panelBody input{
+      border: 1px solid rgba(15,23,42,0.14);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 10px;
+      border-radius: 12px;
+      outline:none;
+    }
+    .panelBody input:focus{
+      border-color: rgba(0,112,192,0.35);
+      box-shadow: 0 0 0 4px rgba(0,112,192,0.10);
+    }
+    .panelActions{ display:flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+    @media (max-width: 980px){
+      .kpiRow{ grid-template-columns: 1fr; }
+      .kpiStack{ grid-template-columns: 1fr; }
+      .row{ grid-template-columns: 1fr; }
+      .editGrid{ grid-template-columns: 1fr; }
+      .pairRow{ grid-template-columns: 1fr; }
+      .gaugeBody{ grid-template-columns: 1fr; }
+      .gaugeSvg{ width: 100%; max-width: 340px; }
+      .gTiles{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .actions{ justify-content:flex-start; }
+      .kpiMiniCard{ min-height: 92px; }
+    }
+
+    /* ==========================================================
+       ✅ MODO PPT (sem embaçado) — ATIVA COM ?ppt=1
+       ========================================================== */
+    body.ppt{ background: #ffffff !important; }
+    body.ppt .wrap{ max-width: 1600px !important; }
+    body.ppt .chip,
+    body.ppt .viewToggle,
+    body.ppt details.panelDetails > summary,
+    body.ppt .panelBody{
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.ppt .card{ background: #ffffff !important; }
+    body.ppt .card::after{ display:none !important; }
+    body.ppt .card{ box-shadow: 0 6px 18px rgba(15,23,42,.10) !important; }
+
+    /* ==========================================================
+       ✅ MELHORIAS DE ESPAÇO
+       ========================================================== */
+    .totalTitleRow{
+      display:flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    #totalHint{ display:none !important; }
+
+    .kpiTitleRow{
+      display:flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .kpiPct{
+      font-size: 12px;
+      font-weight: 900;
+      font-family: var(--mono);
+      color: rgba(15,23,42,0.70);
+      white-space: nowrap;
+    }
+
+    /* ==========================================================
+       ✅ TILES “POR DIA” EM 2 COLUNAS (2+2)
+       ========================================================== */
+    .dailyTiles{
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .dTile{
+      border: 1px solid var(--stroke);
+      background: rgba(15,23,42,0.02);
+      border-radius: 16px;
+      padding: 10px 10px;
+      min-height: 74px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dTile .t{
+      font-size: 11px;
+      color: rgba(100,116,139,0.95);
+      text-transform: uppercase;
+      letter-spacing: .35px;
+      font-weight: 600;
+    }
+
+    .dTile .v{
+      margin-top: 6px;
+      font-size: 16px;
+      font-weight: 950;
+      color: var(--text);
+      display:flex;
+      gap:6px;
+      align-items:baseline;
+      flex-wrap:wrap;
+    }
+
+    .dTile .v .unitSm{
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 12px;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    .dTile .hint{
+      font-size: 11px;
+      color: rgba(100,116,139,0.9);
+      font-weight: 650;
+    }
+
+    /* Cores por classificação */
+    .dTile.light::before,
+    .dTile.medium::before,
+    .dTile.heavy::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      opacity: .55;
+      pointer-events:none;
+    }
+    .dTile.light{
+      border-color: rgba(22,163,74,0.22);
+      box-shadow: 0 6px 16px rgba(22,163,74,0.10);
+    }
+    .dTile.light::before{ background: var(--lightTone); }
+
+    .dTile.medium{
+      border-color: rgba(217,119,6,0.22);
+      box-shadow: 0 6px 16px rgba(217,119,6,0.10);
+    }
+    .dTile.medium::before{ background: var(--mediumTone); }
+
+    .dTile.heavy{
+      border-color: rgba(249,115,22,0.22);
+      box-shadow: 0 6px 16px rgba(249,115,22,0.10);
+    }
+    .dTile.heavy::before{ background: var(--heavyTone); }
+
+    .dTile > *{ position: relative; z-index: 1; }
+
+    @media (max-width: 980px){
+      .dailyTiles{ grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================
+       ✅ TOTAL COMPACTO + 1 LINHA (peças — R$)
+       ========================================================== */
+    .totalCard.totalCompact{
+      min-height: 92px;
+      padding: 12px 14px 10px;
+    }
+
+    .totalCard.totalCompact .value{
+      margin: 2px 0 0;
+      font-size: clamp(18px, 1.8vw, 26px);
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      gap: 0;
+    }
+
+    .totalCard.totalCompact .money{
+      font-size: clamp(14px, 1.5vw, 20px);
+    }
+
+    .totalCard.totalCompact .unit{
+      font-size: 11px;
+    }
+
+    .totalCard.totalCompact .sep{
+      margin: 0 8px;
+    }
+
+    @media (max-width: 480px){
+      .totalCard.totalCompact .value{
+        flex-wrap: wrap;
+        white-space: normal;
+      }
+    }
+
+    /* ==========================================================
+       ✅ RECEBIDO “ACHATADO” (retângulo)
+       ========================================================== */
+    .receivedFlat{
+      padding: 12px 14px 12px;
+    }
+
+    .receivedRect{
+      border: 1px solid rgba(22,163,74,0.20);
+      background: var(--softGreen);
+      border-radius: 16px;
+      padding: 10px 12px;
+
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 12px;
+      align-items: center;
+
+      min-height: 74px;
+    }
+
+    .receivedMain .value{
+      margin: 2px 0 0;
+      font-size: clamp(18px, 1.8vw, 26px);
+    }
+
+    .receivedSub{ margin-top: 6px; }
+
+    .receivedMix{
+      justify-content: flex-end;
+      text-align: right;
+      margin-top: 0;
+      gap: 8px;
+    }
+
+    .receivedMix .pill{ white-space: nowrap; }
+
+    @media (max-width: 980px){
+      .receivedRect{
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+      .receivedMix{
+        justify-content: flex-start;
+        text-align: left;
+      }
+      .receivedMix .pill{ white-space: normal; }
+    }
+
+    /* ==========================================================
+       DEBUG VISUAL (mostra erros na tela)
+       ========================================================== */
+    #debugBar{
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 999999;
+      background: rgba(15,23,42,.92);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      display: none;
+    }
+    #debugBar .row{
+      display:flex;
+      gap: 10px;
+      align-items:flex-start;
+      justify-content: space-between;
+    }
+    #debugBar button{
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.18);
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor:pointer;
+      box-shadow: none;
+    }
+    #debugBar button:hover{ transform:none; background: rgba(255,255,255,.18); }
+    #debugMsg{ white-space: pre-wrap; line-height: 1.35; }
+    
+ /* ==========================================================
+   ✅ SEMIBOLD GLOBAL — TÍTULOS / HEADINGS / LABELS (600)
+   Cole no FINAL do CSS
+   ========================================================== */
+
+/* 1) Título principal e subtítulos */
+h1,
+h2,
+h3,
+.subtitle{
+  font-weight: 600 !important;
+}
+
+/* 2) Títulos gerais de cards e seções */
+.label,
+.sumTitle,
+.sumSub,
+.viewLabel{
+  font-weight: 600 !important;
+}
+
+/* 3) Títulos dos tiles (Gauge + Por Dia) */
+.gTile .t,
+.dTile .t{
+  font-weight: 600 !important;
+}
+
+/* 4) Labels de campos (painel e caixas de edição) */
+.field label,
+.panelBody .field label,
+.editBox .field label{
+  font-weight: 600 !important;
+}
+
+/* 5) Textos “tipo título” em metadados/badges/chips/pílulas (se você quer TUDO mesmo) */
+.chip,
+.pill,
+.badgeSoft,
+.hint{
+  font-weight: 600 !important;
+}
+
+/* 6) (Opcional) Cabeçalho do summary do details (clique do painel) */
+details.panelDetails > summary{
+  font-weight: 600 !important;
+}
+
+/* ✅ Garantia: NÃO mexer nos valores grandes */
+.value,
+.money,
+.moneyBelow,
+.kpiPct,
+.gTile .v,
+.dTile .v{
+  /* deixa como está (bold/black) */
+}
+/* ==========================================================
+   ✅ TÍTULOS MAIS PRETOS (sem mexer no restante do texto)
+   Cole no FINAL do CSS
+   ========================================================== */
+
+/* Cor “quase preto” só para títulos */
+:root{
+  --titleColor: #0b0b0b; /* ajuste aqui: #000 (mais preto), #111, #0b0b0b */
+}
+
+/* Títulos de cards/seções */
+.label{
+  color: var(--titleColor) !important;
+}
+
+/* Títulos dos tiles do Gauge e "Por dia" */
+.gTile .t,
+.dTile .t{
+  color: var(--titleColor) !important;
+}
+
+/* Título do painel e textos de cabeçalho do painel */
+.sumTitle{
+  color: var(--titleColor) !important;
+}
+
+/* Labels do formulário (considerando como “títulos” também) */
+.field label,
+.panelBody .field label,
+.editBox .field label{
+  color: var(--titleColor) !important;
+}
+
+/* (Opcional) H1 do topo */
+h1{
+  color: var(--titleColor) !important;
+}
+
+/* Oculta o texto "Base: ..." do tile Total provisionado por dia */
+#dailyHint{
+  display: none !important;
+}
+
+/* ==========================================
+   ✅ OCULTAR TODOS OS VALORES FINANCEIROS (R$)
+   ========================================== */
+
+/* Esconde qualquer valor com classe de dinheiro */
+.money,
+.moneyBelow{
+  display: none !important;
+}
+
+/* Remove o separador "—" que fica entre peças e R$ no TOTAL */
+.totalCard .sep{
+  display: none !important;
+}
+/* ==========================================================
+   ✅ GRID ALINHADO — SOMENTE AS 2 PRIMEIRAS LINHAS
+   ========================================================== */
+
+.topAlignedGrid{
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.topAlignedGrid .card{
+  height: 100%;
+}
+
+/* Cards da segunda linha */
+.topDailyCard{
+  padding: 12px 14px 10px;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.topDailyCard .value{
+  margin: 2px 0 0;
+  font-size: clamp(18px, 1.8vw, 26px);
+}
+
+.topDailyCard .unitSm{
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 12px;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.topDailyCard .hint{
+  margin-top: 6px;
+  font-size: 11px;
+  color: rgba(100,116,139,0.9);
+  font-weight: 650;
+}
+
+/* Responsivo */
+@media (max-width: 980px){
+  .topAlignedGrid{
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================
+   ✅ CABEÇALHO DO CARD "TOTAL PROVISIONADO POR DIA"
+   ========================================================== */
+.topDailyHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom: 2px;
+}
+/* ==========================================================
+   ✅ CARD DO MEIO — SALDO RECEBIDO
+   ========================================================== */
+.balanceBox{
+  border-radius: 16px;
+}
+
+.balanceBox.pos{
+  border: 1px solid rgba(22,163,74,0.20);
+  background: var(--softGreen);
+}
+
+.balanceBox.neg{
+  border: 1px solid rgba(220,38,38,0.18);
+  background: var(--softRed);
+}
+
+.balanceInline{
+  display:flex;
+  align-items:baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.balancePct{
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 950;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.balancePct.pos{
+  color: rgba(22,163,74,0.95);
+}
+
+.balancePct.neg{
+  color: rgba(220,38,38,0.95);
+}
+
+/* ==========================================================
+   ✅ RETÂNGULOS INTERNOS SEM FUNDO, COM CONTORNO MAIS LIMPO
+   ========================================================== */
+
+/* RECEBIDO */
+.receivedRect{
+  background: transparent !important;
+  border-color: rgba(22,163,74,0.28) !important;
+}
+
+/* SALDO RECEBIDO */
+#balanceReceivedBox,
+#balanceReceivedBox.pos{
+  background: transparent !important;
+  border-color: rgba(22,163,74,0.24) !important;
+}
+
+#balanceReceivedBox.neg{
+  background: transparent !important;
+  border-color: rgba(220,38,38,0.20) !important;
+}
+
+/* A RECEBER */
+.cardAlert .summaryBox.summaryAlert{
+  background: transparent !important;
+  border-color: rgba(220,38,38,0.20) !important;
+}
+
+
+#balanceReceivedBox .mini{
+  display: none !important;
+}
+
+#balanceReceivedBox{
+  gap: 0 !important;
+}
+
+/* ==========================================================
+   ✅ MIX DO CARD "A RECEBER"
+   ========================================================== */
+.aReceiveMix{
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.aReceiveMix .pill{
+  white-space: nowrap;
+}
+
+/* Oculta totalmente a área da direita do cabeçalho do gauge */
+.gaugeCard .cardHeader .rightMeta{
+  display: none !important;
+}
+
+/* Garante que o cabeçalho use só o bloco da esquerda */
+.gaugeCard .cardHeader{
+  justify-content: flex-start !important;
+}
+
+/* ==========================================================
+   ✅ NOVO LAYOUT EXECUTIVO DO GAUGE
+   ========================================================== */
+
+.gaugeExecutiveLayout{
+  display: grid;
+  grid-template-columns: 320px 300px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.gaugeOnlyBox{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.gaugeMetricStack{
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.gaugeMiniCard{
+  border: 1px solid rgba(0,112,192,0.28);
+  background: rgba(0,112,192,0.02);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height: 86px;
+  box-shadow: 0 6px 16px rgba(0,112,192,0.08);
+}
+
+.gaugeMiniCard .t{
+  font-size: 12px;
+  color: var(--titleColor);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.gaugeMiniCard .v{
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 950;
+  color: var(--text);
+  display:flex;
+  gap:6px;
+  align-items:baseline;
+  flex-wrap:wrap;
+}
+
+.gaugeMiniCard .unitSm{
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+/* Gap positivo / negativo */
+.gaugeMiniCard.neg{
+  border-color: rgba(217,119,6,0.42);
+  background: rgba(217,119,6,0.05);
+}
+.gaugeMiniCard.pos{
+  border-color: rgba(22,163,74,0.28);
+  background: rgba(22,163,74,0.04);
+}
+
+.gaugeNeedCardLarge{
+  border: 1px solid rgba(0,112,192,0.30);
+  background: rgba(0,112,192,0.02);
+  border-radius: 20px;
+  padding: 12px 14px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height: 100%;
+  box-shadow: 0 6px 16px rgba(0,112,192,0.08);
+}
+
+.gaugeNeedCardLarge .t{
+  font-size: 13px;
+  color: var(--titleColor);
+  font-weight: 600;
+}
+
+.gaugeNeedCardLarge .v{
+  margin-top: 10px;
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 950;
+  color: var(--text);
+  display:flex;
+  gap:6px;
+  align-items:baseline;
+  flex-wrap:wrap;
+}
+
+.gaugeNeedCardLarge .unitSm{
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 13px;
+  font-family: var(--mono);
+}
+
+.needMixPills{
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.needMixPills .pill{
+  white-space: nowrap;
+}
+
+/* Responsivo */
+@media (max-width: 1100px){
+  .gaugeExecutiveLayout{
+    grid-template-columns: 1fr;
+  }
+
+  .gaugeOnlyBox{
+    justify-content: flex-start;
+  }
+}
+
+.viewToggle{
+  display: none !important;
+}
+
+
+/* ===== AJUSTE DE HIERARQUIA VISUAL DO GAUGE ===== */
+
+/* Gauge maior */
+.gaugeSvg{
+  width: 300px;
+  height: 190px;
+}
+
+/* Ajuste do grid */
+.gaugeExecutiveLayout{
+  grid-template-columns: 320px 300px 1fr;
+}
+
+/* Card "Necessário por dia útil" menor */
+.gaugeNeedCardLarge{
+  padding: 12px 14px;
+}
+
+.gaugeNeedCardLarge .v{
+  font-size: clamp(18px, 1.6vw, 24px);
+}
+
+/* Pílulas mais discretas */
+.needMixPills .pill{
+  font-size: 11px;
+  padding: 4px 8px;
+}
+/* ==========================================================
+   ✅ AJUSTE FINO DO BLOCO "PRODUZIDO VS PLANEJADO"
+   - Caixas do meio maiores
+   - Card "Necessário por dia útil" mais compacto
+   ========================================================== */
+
+.gaugeExecutiveLayout{
+  grid-template-columns: 340px minmax(380px, 1fr) 240px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* Gauge com bom protagonismo */
+.gaugeSvg{
+  width: 320px;
+  height: 200px;
+}
+
+/* Coluna do meio mais forte */
+.gaugeMetricStack{
+  gap: 12px;
+}
+
+.gaugeMiniCard{
+  padding: 14px 16px;
+  min-height: 98px;
+  border-radius: 20px;
+}
+
+.gaugeMiniCard .t{
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.gaugeMiniCard .v{
+  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 950;
+}
+
+.gaugeMiniCard .unitSm{
+  font-size: 12px;
+}
+
+/* Card da direita mais compacto */
+.gaugeNeedCardLarge{
+  padding: 10px 12px;
+  border-radius: 18px;
+  min-height: auto !important;
+  height: auto !important;
+  align-self: start; /* impede de esticar até a altura total da linha */
+}
+
+.gaugeNeedCardLarge .t{
+  font-size: 12px;
+}
+
+.gaugeNeedCardLarge .v{
+  margin-top: 6px;
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-weight: 900;
+}
+
+.gaugeNeedCardLarge .unitSm{
+  font-size: 11px;
+}
+
+.needMixPills{
+  margin-top: 10px;
+  gap: 6px;
+}
+
+.needMixPills .pill{
+  font-size: 10.5px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+``
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Forecast Inbound Penske</h1>
+        <p class="subtitle">Dashboard gerencial • visual clean • leitura rápida</p>
+      </div>
+
+      <div class="actions">
+        <div class="chip">
+          <span class="dot"></span>
+          <span id="lastUpdateText">Última atualização: --</span>
+        </div>
+
+        <div class="viewToggle" title="Executivo oculta 3 tiles do velocímetro. Detalhado mostra tudo.">
+          <span class="viewLabel" id="viewLabel">Modo: Executivo</span>
+          <label class="switch" aria-label="Alternar modo executivo/detalhado">
+            <input type="checkbox" id="modeToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <button id="btnPptMode" type="button">Modo PPT</button>
+        <button id="btnLoadDemo" type="button">Atualizar (demo)</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section>
+
+        <!-- Linha 1 -->
+<div class="topAlignedGrid">
+
+  <!-- LINHA 1 -->
+  <article class="card totalCard totalCompact cardBlueAccent">
+    <div>
+      <div class="totalTitleRow">
+        <div class="label">Total provisionado (planejado)</div>
+        <span class="pill" id="periodPill">Período: --</span>
+      </div>
+
+      <div class="value">
+        <span id="totalValue">0</span><span class="unit">peças</span>
+        <span class="sep">—</span>
+        <span id="totalMoney" class="money">R$ 0,00</span>
+      </div>
+    </div>
+
+    <!-- Mantido (oculto) para não quebrar JS -->
+    <div class="totalFooter" style="display:none;">
+      <span class="pill" id="totalHint">Distribuição por classificação</span>
+    </div>
+  </article>
+
+  <article class="card kpiMiniCard tone-light">
+    <div>
+      <div class="kpiTitleRow">
+        <div class="label">Peças Leves</div>
+        <div class="kpiPct" id="lightShare">0%</div>
+      </div>
+
+      <div class="value">
+        <span id="lightValue">0</span><span class="unit">un</span>
+      </div>
+
+      <div class="moneyBelow" id="lightMoney">R$ 0,00</div>
+    </div>
+  </article>
+
+  <article class="card kpiMiniCard tone-medium">
+    <div>
+      <div class="kpiTitleRow">
+        <div class="label">Peças Médias</div>
+        <div class="kpiPct" id="mediumShare">0%</div>
+      </div>
+
+      <div class="value">
+        <span id="mediumValue">0</span><span class="unit">un</span>
+      </div>
+
+      <div class="moneyBelow" id="mediumMoney">R$ 0,00</div>
+    </div>
+  </article>
+
+  <article class="card kpiMiniCard tone-heavy">
+    <div>
+      <div class="kpiTitleRow">
+        <div class="label">Peças Pesadas</div>
+        <div class="kpiPct" id="heavyShare">0%</div>
+      </div>
+
+      <div class="value">
+        <span id="heavyValue">0</span><span class="unit">un</span>
+      </div>
+
+      <div class="moneyBelow" id="heavyMoney">R$ 0,00</div>
+    </div>
+  </article>
+
+  <!-- LINHA 2 -->
+  <article class="card topDailyCard">
+  <div class="topDailyHead">
+    <div class="label">Total provisionado por dia</div>
+    <span class="pill" id="dailyBusinessDaysPill">Dias úteis: —</span>
+  </div>
+
+  <div class="value">
+    <span id="dailyTotal">—</span><span class="unit">peças/dia</span>
+  </div>
+
+  <div class="hint" id="dailyHint">Informe os dias úteis (manual)</div>
+</article>
+
+  <article class="card topDailyCard tone-light">
+    <div class="label">Por dia — Leves (96%)</div>
+    <div class="value">
+      <span id="dailyLight">—</span><span class="unit">peças/dia</span>
+    </div>
+  </article>
+
+  <article class="card topDailyCard tone-medium">
+    <div class="label">Por dia — Médias (3%)</div>
+    <div class="value">
+      <span id="dailyMedium">—</span><span class="unit">peças/dia</span>
+    </div>
+  </article>
+
+  <article class="card topDailyCard tone-heavy">
+    <div class="label">Por dia — Pesadas (1%)</div>
+    <div class="value">
+      <span id="dailyHeavy">—</span><span class="unit">peças/dia</span>
+    </div>
+  </article>
+
+</div>
+
+        <!-- Recebido + Faltante -->
+ <div class="pairRow">
+
+  <!-- RECEBIDO -->
+  <article class="card cardGreenAccent receivedFlat">
+    <div class="cardHeader">
+      <div>
+        <div class="label">Recebido</div>
+      </div>
+      <div class="rightMeta"></div>
+    </div>
+
+    <div class="receivedRect">
+      <div class="receivedMain">
+        <div class="label"></div>
+        <div class="value">
+          <span id="receivedValue">0</span><span class="unit">peças</span>
+        </div>
+        <div class="mini receivedSub"></div>
+      </div>
+
+      <div class="receivedMix mini" id="recvMixMini">
+        <span class="pill" id="recvMixLightPill">Leves: —</span>
+        <span class="pill" id="recvMixMediumPill">Médias: —</span>
+        <span class="pill" id="recvMixHeavyPill">Pesadas: —</span>
+      </div>
+    </div>
+  </article>
+
+  <!-- SALDO RECEBIDO -->
+<article class="card cardBlueAccent">
+  <div class="cardHeader">
+    <div>
+      <div class="label">Saldo recebido</div>
+    </div>
+    <div class="rightMeta"></div>
+  </div>
+
+  <div class="summaryBox balanceBox" id="balanceReceivedBox">
+    <div class="value balanceInline">
+      <span id="balanceReceivedValue">0</span>
+      <span class="unit">peças</span>
+      <span class="sep">/</span>
+      <span class="balancePct" id="balanceReceivedPct">0%</span>
+    </div>
+
+    <div class="mini">
+      <span class="pill" id="balanceReceivedBreakdown">
+        Planejado até a data 0 • Recebido 0
+      </span>
+    </div>
+  </div>
+</article>
+
+<!-- A RECEBER -->
+<article class="card cardAlert">
+  <div class="cardHeader">
+    <div>
+      <div class="label">A receber</div>
+    </div>
+    <div class="rightMeta"></div>
+  </div>
+
+  <div class="summaryBox summaryAlert">
+    <div class="value">
+      <span id="missingValue">0</span>
+      <span class="unit">peças</span>
+    </div>
+
+    <div class="mini aReceiveMix" id="aReceiveMixMini">
+      <span class="pill" id="toRecvLightPill">Leves: —</span>
+      <span class="pill" id="toRecvMediumPill">Médias: —</span>
+      <span class="pill" id="toRecvHeavyPill">Pesadas: —</span>
+    </div>
+  </div>
+</article>
+
+</div>
+
+        <!-- Andamento -->
+        <article class="card gaugeCard cardBlueAccent">
+          <div class="cardHeader">
+            <div>
+              <div class="label">produzido vs planejado</div>
+              <div class="mini">
+                
+<span class="pill" id="gaugePeriodPill">--/----</span>
+  <span class="pill" id="gaugeRefPill">-- dias úteis finalizados / -- dias úteis no mês</span>
+</div>
+            </div>
+            <div class="rightMeta"><span class="badgeSoft" id="gaugeStatus">Aguardando período</span></div>
+          </div>
+
+
+<div class="gaugeBody gaugeExecutiveLayout">
+
+  <!-- COLUNA 1: GAUGE LIMPO -->
+  <div class="gaugeOnlyBox">
+    <svg class="gaugeSvg" viewBox="0 0 240 150" role="img" aria-label="Velocímetro">
+      <path d="M24 120 A96 96 0 0 1 216 120"
+            stroke="rgba(15,23,42,0.10)" stroke-width="14" fill="none"
+            stroke-linecap="round" pathLength="100"></path>
+
+      <path d="M24 120 A96 96 0 0 1 216 120"
+            stroke="var(--danger)" stroke-width="14" fill="none"
+            stroke-linecap="butt" pathLength="100"
+            stroke-dasharray="34 100" stroke-dashoffset="0"></path>
+
+      <path d="M24 120 A96 96 0 0 1 216 120"
+            stroke="var(--warn)" stroke-width="14" fill="none"
+            stroke-linecap="butt" pathLength="100"
+            stroke-dasharray="36 100" stroke-dashoffset="-34"></path>
+
+      <path d="M24 120 A96 96 0 0 1 216 120"
+            stroke="var(--ok)" stroke-width="14" fill="none"
+            stroke-linecap="butt" pathLength="100"
+            stroke-dasharray="30 100" stroke-dashoffset="-70"></path>
+
+      <g id="gaugeNeedle" transform="rotate(0 120 120)">
+        <line x1="120" y1="120" x2="46" y2="120"
+              stroke="rgba(15,23,42,0.85)" stroke-width="3.5" stroke-linecap="round"></line>
+      </g>
+
+      <circle cx="120" cy="120" r="7" fill="rgba(15,23,42,0.78)"></circle>
+      <circle cx="120" cy="120" r="12" fill="rgba(255,255,255,0.25)" stroke="rgba(15,23,42,0.12)"></circle>
+
+      <text x="120" y="88" text-anchor="middle" font-size="24" fill="rgba(15,23,42,0.92)"
+            style="font-weight:900; font-family: ui-sans-serif, system-ui;" id="gaugePctText">0%</text>
+    </svg>
+  </div>
+
+  <!-- COLUNA 2: 3 CAIXAS EMPILHADAS -->
+  <div class="gaugeMetricStack">
+    <div class="gaugeMiniCard">
+      <div class="t">Provisionado acumulado até o último dia útil</div>
+      <div class="v">
+        <span id="plannedAccum">0</span><span class="unitSm">peças</span>
+      </div>
+    </div>
+
+    <div class="gaugeMiniCard">
+      <div class="t">Realizado acumulado até o último dia útil</div>
+      <div class="v">
+        <span id="producedAccum">0</span><span class="unitSm">peças</span>
+      </div>
+    </div>
+
+    <div class="gaugeMiniCard" id="gapTile">
+      <div class="t">Saldo acumulado</div>
+      <div class="v">
+        <span id="gapAccum">—</span><span class="unitSm">peças</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUNA 3: NECESSÁRIO POR DIA + PÍLULAS -->
+  <div class="gaugeNeedCardLarge">
+    <div class="t">Necessário por dia útil</div>
+
+    <div class="v">
+      <span id="needPerDay">—</span><span class="unitSm">peças/dia</span>
+    </div>
+
+    <div class="needMixPills">
+      <span class="pill" id="needLightPill">Leves: —</span>
+      <span class="pill" id="needMediumPill">Médias: —</span>
+      <span class="pill" id="needHeavyPill">Pesadas: —</span>
+    </div>
+  </div>
+
+</div>
+        </article>
+
+      </section>
+
+      <!-- Painel editável -->
+      <details class="panelDetails" id="manualPanel">
+        <summary>
+          <div class="sumLeft">
+            <div class="sumTitle">Atualização manual de dados</div>
+            <div class="sumSub">Abra para editar • Feche para deixar o dashboard clean</div>
+          </div>
+          <div class="chev" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </summary>
+
+        <div class="panelBody">
+          <div class="form">
+            <div class="field">
+              <label for="periodInput">Período (ex.: Abril/2026 ou 04/2026)</label>
+              <input id="periodInput" type="text" placeholder="Ex.: Abril/2026" />
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="bdManualInput">Dias úteis do mês (manual)</label>
+                <input id="bdManualInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 21" />
+              </div>
+              <div class="field">
+                <label style="opacity:.85">Obs.</label>
+                <div class="mini" style="margin-top:0">
+                  <span class="pill">Usado para calcular “Provisionado por dia”</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="totalInput">Total provisionado (planejado)</label>
+                <input id="totalInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 12.000" />
+              </div>
+              <div class="field">
+                <label for="lightInput">Peças leves (planejado)</label>
+                <input id="lightInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 5.200" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="mediumInput">Peças médias (planejado)</label>
+                <input id="mediumInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 4.300" />
+              </div>
+              <div class="field">
+                <label for="heavyInput">Peças pesadas (planejado)</label>
+                <input id="heavyInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 2.500" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="prodLightInput">Produzidas leves</label>
+                <input id="prodLightInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 7.500" />
+              </div>
+              <div class="field">
+                <label for="prodMediumInput">Produzidas médias</label>
+                <input id="prodMediumInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 250" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="prodHeavyInput">Produzidas pesadas</label>
+                <input id="prodHeavyInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 50" />
+              </div>
+              <div class="field">
+                <label style="opacity:.85">Obs.</label>
+                <div class="mini" style="margin-top:0">
+                  <span class="pill">A soma atualiza “Produzido (acumulado)” automaticamente</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="recvLightInput">Recebidas leves</label>
+                <input id="recvLightInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 7.850" />
+              </div>
+              <div class="field">
+                <label for="recvMediumInput">Recebidas médias</label>
+                <input id="recvMediumInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 330" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="recvHeavyInput">Recebidas pesadas</label>
+                <input id="recvHeavyInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 80" />
+              </div>
+              <div class="field">
+                <label style="opacity:.85">Acordado</label>
+                <div class="mini" style="margin-top:0">
+                  <span class="pill">96% leves</span>
+                  <span class="pill">3% médias</span>
+                  <span class="pill">1% pesadas</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="mini" style="margin-top:0">
+                <span class="pill">Backlog e Falta por classificação (para cálculo em R$)</span>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="backlogLightInput">Backlog leves</label>
+                <input id="backlogLightInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 400" />
+              </div>
+              <div class="field">
+                <label for="backlogMediumInput">Backlog médias</label>
+                <input id="backlogMediumInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 40" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="backlogHeavyInput">Backlog pesadas</label>
+                <input id="backlogHeavyInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 10" />
+              </div>
+              <div class="field">
+                <label style="opacity:.85">Preços</label>
+                <div class="mini" style="margin-top:0">
+                  <span class="pill">Leve: R$ 1,15</span>
+                  <span class="pill">Média: R$ 5,16</span>
+                  <span class="pill">Pesada: R$ 3,26</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="lackLightInput">Falta leves</label>
+                <input id="lackLightInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 250" />
+              </div>
+              <div class="field">
+                <label for="lackMediumInput">Falta médias</label>
+                <input id="lackMediumInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 35" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="lackHeavyInput">Falta pesadas</label>
+                <input id="lackHeavyInput" type="text" inputmode="numeric" data-format="int" placeholder="Ex.: 15" />
+              </div>
+              <div class="field">
+                <label style="opacity:.85">Obs.</label>
+                <div class="mini" style="margin-top:0">
+                  <span class="pill">A soma atualiza “Backlog” e “Falta” automaticamente (ao aplicar)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panelActions">
+              <button id="btnApply" type="button">Aplicar no dashboard</button>
+              <button id="btnReset" type="button">Limpar</button>
+            </div>
+
+            <p class="subtitle" style="margin: 8px 0 0;">
+              Dica: os campos aceitam “900.000” e formatam automaticamente ao sair do campo.
+            </p>
+          </div>
+        </div>
+      </details>
+
+    </div>
+  </div>
+
+  <!-- Debug Bar -->
+  <div id="debugBar" role="status" aria-live="polite">
+    <div class="row">
+      <div id="debugMsg">—</div>
+      <button type="button" id="debugClose">Fechar</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================
+    // DEBUG HELPERS
+    // =========================
+    function showDebug(msg){
+      const bar = document.getElementById("debugBar");
+      const box = document.getElementById("debugMsg");
+      if(!bar || !box) return;
+      box.textContent = String(msg);
+      bar.style.display = "block";
+    }
+    function hideDebug(){
+      const bar = document.getElementById("debugBar");
+      if(bar) bar.style.display = "none";
+    }
+
+    window.addEventListener("error", (e) => {
+      const msg = `❌ ERRO JS: ${e.message}\n📍 Arquivo: ${e.filename}\n📌 Linha: ${e.lineno}:${e.colno}`;
+      showDebug(msg);
+    });
+
+    window.addEventListener("unhandledrejection", (e) => {
+      const r = e.reason;
+      const msg = `❌ PROMISE REJEITADA: ${r?.message || r}\n📍 Detalhe: ${String(r)}`;
+      showDebug(msg);
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const close = document.getElementById("debugClose");
+      if(close) close.addEventListener("click", hideDebug);
+    });
+
+    // =========================
+    // Estado
+    // =========================
+    const state = {
+      period: "—",
+      total: 0,
+      light: 0,
+      medium: 0,
+      heavy: 0,
+
+      bdManual: 0,
+
+      produced: 0,
+      backlog: 0,
+      lack: 0,
+
+      backlogLight: 0,
+      backlogMedium: 0,
+      backlogHeavy: 0,
+
+      lackLight: 0,
+      lackMedium: 0,
+      lackHeavy: 0,
+
+      prodLight: 0,
+      prodMedium: 0,
+      prodHeavy: 0,
+
+      recvLight: 0,
+      recvMedium: 0,
+      recvHeavy: 0,
+
+      updatedAt: null
+    };
+
+    // =========================
+    // Helpers
+    // =========================
+    const fmtInt = (n) => (Number(n) || 0).toLocaleString("pt-BR");
+
+    const fmtBRL = (v) =>
+      (Number(v) || 0).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        minimumFractionDigits: 2
+      });
+
+    const PRICE = { light: 1.15, medium: 5.16, heavy: 3.26 };
+
+    const pct = (part, total) => total > 0 ? (part / total) * 100 : 0;
+
+    const signPct1 = (x) => {
+      const v = (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+      return `${x >= 0 ? "+" : ""}${v}%`;
+    };
+
+    function fmtPct1(n){
+      return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1).replace(".", ",");
+    }
+
+    function setUpdatedNow(){ state.updatedAt = new Date().toISOString(); }
+
+    // =========================
+    // Compactar o card "Total"
+    // =========================
+    function setTotalCardCompact(enable = true){
+      const totalCard = document.querySelector(".totalCard");
+      if(!totalCard) return;
+      totalCard.classList.toggle("totalCompact", !!enable);
+    }
+
+    // =========================
+    // Igualar altura do TOTAL ao card "Peças Leves"
+    // =========================
+    function syncTotalHeightToLightCard(){
+      const totalCard = document.querySelector(".totalCard");
+      const lightCard = document.querySelector(".kpiStack .kpiMiniCard.tone-light");
+      if(!totalCard || !lightCard) return;
+
+      if(window.matchMedia("(max-width: 980px)").matches){
+        totalCard.style.height = "";
+        totalCard.style.minHeight = "";
+        return;
+      }
+
+      const h = Math.round(lightCard.getBoundingClientRect().height);
+      totalCard.style.height = `${h}px`;
+      totalCard.style.minHeight = `${h}px`;
+    }
+
+    function initTotalHeightSync(){
+      const lightCard = document.querySelector(".kpiStack .kpiMiniCard.tone-light");
+      if(!lightCard) return;
+
+      requestAnimationFrame(() => syncTotalHeightToLightCard());
+
+      if("ResizeObserver" in window){
+        const ro = new ResizeObserver(() => syncTotalHeightToLightCard());
+        ro.observe(lightCard);
+      }
+
+      let t = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(t);
+        t = setTimeout(syncTotalHeightToLightCard, 120);
+      });
+    }
+
+    // =========================
+    // MODO PPT — ?ppt=1
+    // =========================
+    function initPptMode(){
+      try{
+        const qs = new URLSearchParams(location.search);
+        if(qs.get("ppt") === "1"){
+          document.body.classList.add("ppt");
+        }
+      }catch(e){}
+    }
+
+    function openPptInNewTab(){
+      const url = new URL(location.href);
+      url.searchParams.set("ppt", "1");
+      window.open(url.toString(), "_blank", "noopener");
+    }
+
+    function exitPptInThisTab(){
+      const url = new URL(location.href);
+      url.searchParams.delete("ppt");
+      location.href = url.toString();
+    }
+
+    function initPptButton(){
+      const btn = document.getElementById("btnPptMode");
+      if(!btn) return;
+
+      const qs = new URLSearchParams(location.search);
+      const isPpt = (qs.get("ppt") === "1");
+
+      btn.textContent = isPpt ? "Sair do PPT" : "Modo PPT";
+      btn.addEventListener("click", () => {
+        if(isPpt) exitPptInThisTab();
+        else openPptInNewTab();
+      });
+    }
+
+    // =========================
+    // Parser pt-BR
+    // =========================
+    function parsePTNumber(value){
+      if(value === null || value === undefined) return 0;
+      let s = String(value).trim();
+      if(!s) return 0;
+
+      s = s.replace(/[^\d.,-]/g, "");
+
+      if(s.includes(",")){
+        s = s.replace(/\./g, "");
+        s = s.replace(/,/g, ".");
+      } else {
+        const dots = (s.match(/\./g) || []).length;
+        if(dots > 1){
+          s = s.replace(/\./g, "");
+        } else if(dots === 1 && !s.match(/\.\d{1,2}$/)){
+          s = s.replace(/\./g, "");
+        }
+      }
+
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatPTInt(n){
+      return (Math.round(Number(n) || 0)).toLocaleString("pt-BR");
+    }
+
+    // =========================
+    // Produzido por classificação
+    // =========================
+    function calcProducedFromClass(){
+      return (Number(state.prodLight)||0) + (Number(state.prodMedium)||0) + (Number(state.prodHeavy)||0);
+    }
+
+    function refreshProducedFromClass(){
+      const sum = calcProducedFromClass();
+      state.produced = sum;
+      // producedInput foi removido do layout (se voltar um dia, segue compatível):
+      const producedEl = document.getElementById("producedInput");
+      if(producedEl) producedEl.value = formatPTInt(sum);
+    }
+
+    // =========================
+    // Dinheiro por classe (Backlog/Falta)
+    // =========================
+    function calcMoneyByClass(light, medium, heavy){
+      return (Number(light)||0) * PRICE.light +
+             (Number(medium)||0) * PRICE.medium +
+             (Number(heavy)||0) * PRICE.heavy;
+    }
+
+    // =========================
+    // Mix recebido (%)
+    // =========================
+    const TARGET = { light: 96, medium: 3, heavy: 1 };
+
+    function calcRecvClassSum(){
+      return (Number(state.recvLight)||0) + (Number(state.recvMedium)||0) + (Number(state.recvHeavy)||0);
+    }
+
+    function renderReceivedMixPercentPills(){
+      const base = calcRecvClassSum();
+
+      const pL = document.getElementById("recvMixLightPill");
+      const pM = document.getElementById("recvMixMediumPill");
+      const pH = document.getElementById("recvMixHeavyPill");
+      if(!pL || !pM || !pH) return;
+
+      if(base <= 0){
+        pL.className = "pill"; pM.className = "pill"; pH.className = "pill";
+        pL.textContent = "Leves: —";
+        pM.textContent = "Médias: —";
+        pH.textContent = "Pesadas: —";
+        pL.title = ""; pM.title = ""; pH.title = "";
+        return;
+      }
+
+      const percL = pct(state.recvLight, base);
+      const percM = pct(state.recvMedium, base);
+      const percH = pct(state.recvHeavy, base);
+
+      const dL = percL - TARGET.light;
+      const dM = percM - TARGET.medium;
+      const dH = percH - TARGET.heavy;
+
+      function clsByDelta(delta){
+        if(delta > 1) return "bad";      // vermelho
+        if(delta > 0) return "yellow";   // amarelo
+        return "";                       // neutro
+      }
+
+      pL.className = `pill ${clsByDelta(dL)}`.trim();
+      pM.className = `pill ${clsByDelta(dM)}`.trim();
+      pH.className = `pill ${clsByDelta(dH)}`.trim();
+
+      pL.textContent = `Leves: ${fmtInt(state.recvLight)} (${fmtPct1(percL)}%)`;
+      pM.textContent = `Médias: ${fmtInt(state.recvMedium)} (${fmtPct1(percM)}%)`;
+      pH.textContent = `Pesadas: ${fmtInt(state.recvHeavy)} (${fmtPct1(percH)}%)`;
+
+      pL.title = `Recebidas leves: ${fmtInt(state.recvLight)} | Delta vs 96%: ${signPct1(dL)}`;
+      pM.title = `Recebidas médias: ${fmtInt(state.recvMedium)} | Delta vs 3%: ${signPct1(dM)}`;
+      pH.title = `Recebidas pesadas: ${fmtInt(state.recvHeavy)} | Delta vs 1%: ${signPct1(dH)}`;
+    }
+
+    // =========================
+    // Gauge
+    // =========================
+    function gaugeColorByPct(p){
+      if(p < 34) return { stroke: "var(--danger)", badge: "bad" };
+      if(p < 70) return { stroke: "var(--warn)", badge: "warn" };
+      return { stroke: "var(--ok)", badge: "ok" };
+    }
+
+
+function updateGauge(produced, plannedToDate, plannedPerDay, totalBD, elapsedBD){
+  const producedN = Number(produced) || 0;
+  const plannedToDateN = Number(plannedToDate) || 0;
+
+  const plannedAccumEl = document.getElementById("plannedAccum");
+  const producedAccumEl = document.getElementById("producedAccum");
+  const gapAccumEl = document.getElementById("gapAccum");
+  const needPerDayEl = document.getElementById("needPerDay");
+
+  const needLightPill = document.getElementById("needLightPill");
+  const needMediumPill = document.getElementById("needMediumPill");
+  const needHeavyPill = document.getElementById("needHeavyPill");
+
+  if(plannedAccumEl) plannedAccumEl.textContent = fmtInt(Math.round(plannedToDateN));
+  if(producedAccumEl) producedAccumEl.textContent = fmtInt(producedN);
+
+  const pctText = document.getElementById("gaugePctText");
+  const needle = document.getElementById("gaugeNeedle");
+  const gapTile = document.getElementById("gapTile");
+
+  if(plannedToDateN <= 0){
+    pctText.textContent = "0%";
+    needle.setAttribute("transform", "rotate(0 120 120)");
+
+    if(gapAccumEl) gapAccumEl.textContent = "—";
+    if(needPerDayEl) needPerDayEl.textContent = "—";
+
+    if(needLightPill) needLightPill.textContent = "Leves: —";
+    if(needMediumPill) needMediumPill.textContent = "Médias: —";
+    if(needHeavyPill) needHeavyPill.textContent = "Pesadas: —";
+
+    if(gapTile){
+      gapTile.classList.remove("neg","pos");
+    }
+
+    return;
+  }
+
+  const ratio = producedN / plannedToDateN;
+  const pctVal = Math.max(0, Math.min(100, ratio * 100));
+
+  pctText.textContent = `${Math.round(pctVal)}%`;
+
+  const ratioNeedle = Math.max(0, Math.min(1, ratio));
+  needle.setAttribute("transform", `rotate(${ratioNeedle * 180} 120 120)`);
+
+  const totalPlannedMonth = Number(state.total) || 0;
+  const gap = producedN - plannedToDateN;
+
+  const remaining = totalPlannedMonth - producedN;
+  const remainingBD = Math.max(0, (Number(totalBD)||0) - (Number(elapsedBD)||0));
+  const needPerDay = (remainingBD > 0) ? (remaining / remainingBD) : 0;
+
+  if(gapAccumEl) gapAccumEl.textContent = fmtInt(Math.round(gap));
+  if(needPerDayEl) needPerDayEl.textContent = fmtInt(Math.max(0, Math.round(needPerDay)));
+
+  const needLight = Math.max(0, Math.round(needPerDay * 0.96));
+  const needMedium = Math.max(0, Math.round(needPerDay * 0.03));
+  const needHeavy = Math.max(0, Math.round(needPerDay * 0.01));
+
+  if(needLightPill) needLightPill.textContent = `Leves: ${fmtInt(needLight)}`;
+  if(needMediumPill) needMediumPill.textContent = `Médias: ${fmtInt(needMedium)}`;
+  if(needHeavyPill) needHeavyPill.textContent = `Pesadas: ${fmtInt(needHeavy)}`;
+
+  if(gapTile){
+    gapTile.classList.remove("neg","pos");
+    if(gap < 0) gapTile.classList.add("neg");
+    else gapTile.classList.add("pos");
+  }
+}
+    // =========================
+    // Dias úteis Itupeva/SP (mantido)
+    // =========================
+    const MONTHS_PT = {
+      "janeiro":0,"fevereiro":1,"março":2,"marco":2,"abril":3,"maio":4,"junho":5,
+      "julho":6,"agosto":7,"setembro":8,"outubro":9,"novembro":10,"dezembro":11
+    };
+    
+    const MONTHS_ABBR_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    
+    function formatPeriodShort(periodText){
+  const parsed = parseMonthYear(periodText);
+  if(!parsed) return "--/----";
+
+  return `${MONTHS_ABBR_PT[parsed.month]}/${parsed.year}`;
+}
+
+    function parseMonthYear(periodText){
+      if(!periodText) return null;
+      const t = periodText.trim().toLowerCase();
+      let m;
+
+      m = t.match(/^(\d{1,2})\s*\/\s*(\d{4})$/);
+      if(m){
+        const mm = Number(m[1]) - 1, yy = Number(m[2]);
+        if(mm>=0 && mm<=11) return {month:mm, year:yy};
+      }
+      m = t.match(/^(\d{4})\s*[-\/]\s*(\d{1,2})$/);
+      if(m){
+        const yy = Number(m[1]), mm = Number(m[2]) - 1;
+        if(mm>=0 && mm<=11) return {month:mm, year:yy};
+      }
+      m = t.match(/^([a-zçãõáéíóúôêû]+)\s*\/\s*(\d{4})$/);
+      if(m){
+        const name = m[1], yy = Number(m[2]);
+        if(name in MONTHS_PT) return {month: MONTHS_PT[name], year: yy};
+        
+      }
+      return null;
+    }
+    
+function formatPeriodShort(periodText){
+  const parsed = parseMonthYear(periodText);
+  if(!parsed) return "--/----";
+
+  return `${MONTHS_ABBR_PT[parsed.month]}/${parsed.year}`;
+}
+
+    function easterDate(year){
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function addDays(date, days){
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function ymd(d){
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,"0");
+      const day = String(d.getDate()).padStart(2,"0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getItupevaHolidaySet(year){
+      const easter = easterDate(year);
+      const goodFriday = addDays(easter, -2);
+      const corpusChristi = addDays(easter, 60);
+
+      const fixedNational = [
+        `${year}-01-01`, `${year}-04-21`, `${year}-05-01`, `${year}-09-07`,
+        `${year}-10-12`, `${year}-11-02`, `${year}-11-15`, `${year}-12-25`
+      ];
+      const fixedStateSP = [`${year}-07-09`];
+      const fixedItupeva = [`${year}-01-20`];
+      const blackAwareness = [`${year}-11-20`];
+      const movable = [ ymd(goodFriday), ymd(corpusChristi) ];
+
+      return new Set([...fixedNational, ...fixedStateSP, ...fixedItupeva, ...blackAwareness, ...movable]);
+    }
+
+    function isBusinessDay(d, holidaySet){
+      const day = d.getDay();
+      if(day === 0 || day === 6) return false;
+      return !holidaySet.has(ymd(d));
+    }
+
+    function countBusinessDaysInRange(start, end, holidaySet){
+      let count = 0;
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      while(d <= end){
+        if(isBusinessDay(d, holidaySet)) count++;
+        d.setDate(d.getDate() + 1);
+      }
+      return count;
+    }
+    
+function getBusinessDaysFromPeriod(periodText){
+  const parsed = parseMonthYear(periodText);
+  if(!parsed) return 0;
+
+  const { month, year } = parsed;
+  const monthStart = new Date(year, month, 1);
+  const monthEnd = new Date(year, month + 1, 0);
+  const holidaySet = getItupevaHolidaySet(year);
+
+  return countBusinessDaysInRange(monthStart, monthEnd, holidaySet);
+}
+
+
+    function previousClosedBusinessDay(today, holidaySet){
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      d.setDate(d.getDate() - 1);
+      while(!isBusinessDay(d, holidaySet)) d.setDate(d.getDate() - 1);
+      return d;
+    }
+
+    // ==========================================================
+    // ✅ AJUSTE PRINCIPAL AQUI:
+    //  - Planejado por dia passa a usar bdManual (se informado)
+    //  - Planejado até referência = plannedPerDay * elapsedBD (dias úteis encerrados)
+    // ==========================================================
+    function getPlanSnapshot(){
+  const parsed = parseMonthYear(state.period);
+  const totalPlanned = Number(state.total) || 0;
+
+  if(!parsed || totalPlanned <= 0){
+    return {
+      valid: false,
+      totalBD: 0,
+      elapsedBD: 0,
+      plannedPerDay: 0,
+      plannedToDate: 0,
+      ref: null
+    };
+  }
+
+  const { month, year } = parsed;
+  const monthStart = new Date(year, month, 1);
+  const monthEnd = new Date(year, month + 1, 0);
+  const holidaySet = getItupevaHolidaySet(year);
+
+  // Usa manual se existir; senão automático
+  const totalBD_auto = countBusinessDaysInRange(monthStart, monthEnd, holidaySet);
+  const totalBD = (Number(state.bdManual) > 0) ? Number(state.bdManual) : totalBD_auto;
+
+  const plannedPerDay = totalBD > 0 ? (totalPlanned / totalBD) : 0;
+
+  const today = new Date();
+
+  if(today < monthStart){
+    return {
+      valid: true,
+      totalBD,
+      elapsedBD: 0,
+      plannedPerDay,
+      plannedToDate: 0,
+      ref: null
+    };
+  }
+
+  let ref = previousClosedBusinessDay(today, holidaySet);
+
+  if(ref < monthStart){
+    return {
+      valid: true,
+      totalBD,
+      elapsedBD: 0,
+      plannedPerDay,
+      plannedToDate: 0,
+      ref: null
+    };
+  }
+
+  if(ref > monthEnd){
+    ref = new Date(monthEnd.getFullYear(), monthEnd.getMonth(), monthEnd.getDate());
+    while(ref >= monthStart && !isBusinessDay(ref, holidaySet)){
+      ref.setDate(ref.getDate() - 1);
+    }
+  }
+
+  const elapsedBD = countBusinessDaysInRange(monthStart, ref, holidaySet);
+  const plannedToDate = plannedPerDay * elapsedBD;
+
+  return {
+    valid: true,
+    totalBD,
+    elapsedBD,
+    plannedPerDay,
+    plannedToDate,
+    ref
+  };
+}
+    function recalcPlanForGauge(){
+  const gaugePeriodPill = document.getElementById("gaugePeriodPill");
+  const gaugeRefPill = document.getElementById("gaugeRefPill");
+  const gaugeStatus = document.getElementById("gaugeStatus");
+
+  const parsed = parseMonthYear(state.period);
+  const snap = getPlanSnapshot();
+
+  if(!parsed || !snap.valid || (Number(state.total) || 0) <= 0){
+    gaugePeriodPill.textContent = "--/----";
+    gaugeRefPill.textContent = "-- / -- dias úteis";
+    updateGauge(state.produced, 0, 0, 0, 0);
+    gaugeStatus.className = "badgeSoft";
+    gaugeStatus.textContent = "Aguardando período/planejado";
+    return;
+  }
+
+  // ✅ Pílula 1: mês de referência
+  gaugePeriodPill.textContent = formatPeriodShort(state.period);
+
+  // ✅ Pílula 2: dias úteis encerrados / total do mês
+  gaugeRefPill.textContent =
+    `${fmtInt(snap.elapsedBD)}/${fmtInt(snap.totalBD)} dias úteis`
+
+  updateGauge(
+    state.produced,
+    snap.plannedToDate,
+    snap.plannedPerDay,
+    snap.totalBD,
+    snap.elapsedBD
+  );
+
+  if(snap.elapsedBD === 0){
+    gaugeStatus.className = "badgeSoft";
+    gaugeStatus.textContent = "Mês iniciando / período futuro";
+  }
+}
+
+    function renderBalanceReceived(){
+  const box = document.getElementById("balanceReceivedBox");
+  const valueEl = document.getElementById("balanceReceivedValue");
+  const pctEl = document.getElementById("balanceReceivedPct");
+  const breakdownEl = document.getElementById("balanceReceivedBreakdown");
+
+  if(!box || !valueEl || !pctEl || !breakdownEl) return;
+
+  const received = calcRecvClassSum();
+  const snap = getPlanSnapshot();
+
+  box.classList.remove("pos", "neg");
+  pctEl.classList.remove("pos", "neg");
+
+  if(!snap.valid || snap.plannedToDate <= 0){
+    valueEl.textContent = "—";
+    pctEl.textContent = "—";
+    breakdownEl.textContent = "Aguardando período / planejado";
+    return;
+  }
+
+  const delta = received - snap.plannedToDate;
+  const deltaPct = snap.plannedToDate > 0 ? (delta / snap.plannedToDate) * 100 : 0;
+
+  const isPositive = delta >= 0;
+  const absDelta = Math.abs(Math.round(delta));
+  const pctRounded = Math.round(deltaPct);
+
+  valueEl.textContent = `${isPositive ? "" : "- "}${fmtInt(absDelta)}`;
+  pctEl.textContent = `${pctRounded >= 0 ? "+" : ""}${pctRounded}%`;
+
+  breakdownEl.textContent =
+    `Planejado até a data ${fmtInt(Math.round(snap.plannedToDate))} • Recebido ${fmtInt(received)}`;
+
+  box.classList.add(isPositive ? "pos" : "neg");
+  pctEl.classList.add(isPositive ? "pos" : "neg");
+}
+
+function calcToReceiveByClass(){
+  const light = Math.max(0, (Number(state.light) || 0) - (Number(state.recvLight) || 0));
+  const medium = Math.max(0, (Number(state.medium) || 0) - (Number(state.recvMedium) || 0));
+  const heavy = Math.max(0, (Number(state.heavy) || 0) - (Number(state.recvHeavy) || 0));
+
+  const total = light + medium + heavy;
+
+  return { light, medium, heavy, total };
+}
+function renderToReceiveMixPills(){
+  const pL = document.getElementById("toRecvLightPill");
+  const pM = document.getElementById("toRecvMediumPill");
+  const pH = document.getElementById("toRecvHeavyPill");
+  const totalEl = document.getElementById("missingValue");
+
+  if(!pL || !pM || !pH || !totalEl) return;
+
+  const data = calcToReceiveByClass();
+
+  totalEl.textContent = fmtInt(data.total);
+
+  if(data.total <= 0){
+    pL.textContent = "Leves: 0 (0,0%)";
+    pM.textContent = "Médias: 0 (0,0%)";
+    pH.textContent = "Pesadas: 0 (0,0%)";
+    return;
+  }
+
+  const percL = pct(data.light, data.total);
+  const percM = pct(data.medium, data.total);
+  const percH = pct(data.heavy, data.total);
+
+  pL.textContent = `Leves: ${fmtInt(data.light)} (${fmtPct1(percL)}%)`;
+  pM.textContent = `Médias: ${fmtInt(data.medium)} (${fmtPct1(percM)}%)`;
+  pH.textContent = `Pesadas: ${fmtInt(data.heavy)} (${fmtPct1(percH)}%)`;
+}
+
+    // =========================
+    // Render
+    // =========================
+    function render(){
+      const total = Number(state.total) || 0;
+      const light = Number(state.light) || 0;
+      const medium = Number(state.medium) || 0;
+      const heavy = Number(state.heavy) || 0;
+
+      document.getElementById("totalValue").textContent = fmtInt(total);
+      document.getElementById("lightValue").textContent = fmtInt(light);
+      document.getElementById("mediumValue").textContent = fmtInt(medium);
+      document.getElementById("heavyValue").textContent = fmtInt(heavy);
+
+      const lightMoney  = light  * PRICE.light;
+      const mediumMoney = medium * PRICE.medium;
+      const heavyMoney  = heavy  * PRICE.heavy;
+      const totalMoney = lightMoney + mediumMoney + heavyMoney;
+
+      document.getElementById("totalMoney").textContent = fmtBRL(totalMoney);
+      document.getElementById("lightMoney").textContent = fmtBRL(lightMoney);
+      document.getElementById("mediumMoney").textContent = fmtBRL(mediumMoney);
+      document.getElementById("heavyMoney").textContent = fmtBRL(heavyMoney);
+
+      document.getElementById("lightShare").textContent  = Math.round(pct(light, total)) + "%";
+      document.getElementById("mediumShare").textContent = Math.round(pct(medium, total)) + "%";
+      document.getElementById("heavyShare").textContent  = Math.round(pct(heavy, total)) + "%";
+
+      document.getElementById("periodPill").textContent = "Período: " + (state.period || "—");
+
+const dailyBusinessDaysPill = document.getElementById("dailyBusinessDaysPill");
+const autoBusinessDays = getBusinessDaysFromPeriod(state.period);
+const bdShown = (Number(state.bdManual) > 0) ? Number(state.bdManual) : autoBusinessDays;
+
+if(dailyBusinessDaysPill){
+  dailyBusinessDaysPill.textContent = bdShown > 0
+    ? `Dias úteis: ${fmtInt(bdShown)}`
+    : "Dias úteis: —";
+}
+
+      const updated = state.updatedAt ? new Date(state.updatedAt).toLocaleString("pt-BR") : "--";
+      document.getElementById("lastUpdateText").textContent = "Última atualização: " + updated;
+
+      // Provisionado por dia (manual)
+      const bdManual = Number(state.bdManual) || 0;
+      const dailyTotalEl  = document.getElementById("dailyTotal");
+      const dailyLightEl  = document.getElementById("dailyLight");
+      const dailyMediumEl = document.getElementById("dailyMedium");
+      const dailyHeavyEl  = document.getElementById("dailyHeavy");
+      const dailyHintEl   = document.getElementById("dailyHint");
+
+      if(bdManual > 0 && total > 0){
+        const perDay = total / bdManual;
+
+        dailyTotalEl.textContent  = fmtInt(Math.round(perDay));
+        dailyLightEl.textContent  = fmtInt(Math.round(perDay * 0.96));
+        dailyMediumEl.textContent = fmtInt(Math.round(perDay * 0.03));
+        dailyHeavyEl.textContent  = fmtInt(Math.round(perDay * 0.01));
+
+        if(dailyHintEl) dailyHintEl.textContent = `Base: ${fmtInt(total)} / ${fmtInt(bdManual)} dias úteis`;
+      } else {
+        dailyTotalEl.textContent  = "—";
+        dailyLightEl.textContent  = "—";
+        dailyMediumEl.textContent = "—";
+        dailyHeavyEl.textContent  = "—";
+        if(dailyHintEl) dailyHintEl.textContent = "";
+      }
+
+      // Recebido = soma informada manualmente (Leves + Médias + Pesadas)
+      const received = calcRecvClassSum();
+      document.getElementById("receivedValue").textContent = fmtInt(received);
+
+  // A receber = provisionado por perfil - recebido por perfil
+renderToReceiveMixPills()
+
+
+      // Gauge e mix %
+      recalcPlanForGauge();
+      renderReceivedMixPercentPills();
+      renderBalanceReceived();
+    }
+
+    // =========================
+    // Persistência do painel
+    // =========================
+    function initPanelPersist(){
+      const panel = document.getElementById("manualPanel");
+      const key = "forecast_penske_manualPanel_open";
+
+      try{
+        const saved = localStorage.getItem(key);
+        panel.open = (saved === "1");
+      }catch(e){
+        panel.open = false;
+      }
+
+      panel.addEventListener("toggle", () => {
+        try{
+          localStorage.setItem(key, panel.open ? "1" : "0");
+        }catch(e){}
+      });
+    }
+
+    // =========================
+    // Toggle Executivo/Detalhado (gauge tiles)
+    // =========================
+    const VIEW_MODE_KEY = "forecast_penske_view_mode";
+    const EXEC_HIDE_IDS = [];
+
+    function setViewMode(mode){
+      const isDetail = (mode === "detail");
+
+      const toggle = document.getElementById("modeToggle");
+      const label  = document.getElementById("viewLabel");
+
+      toggle.checked = isDetail;
+      label.textContent = `Modo: ${isDetail ? "Detalhado" : "Executivo"}`;
+
+      EXEC_HIDE_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if(!el) return;
+        const tile = el.closest(".gTile");
+        if(!tile) return;
+
+        if(tile.dataset.origDisplay === undefined){
+          tile.dataset.origDisplay = getComputedStyle(tile).display || "flex";
+        }
+        tile.style.display = isDetail ? tile.dataset.origDisplay : "none";
+      });
+
+      try{ localStorage.setItem(VIEW_MODE_KEY, mode); }catch(e){}
+    }
+
+    function initViewToggle(){
+      const toggle = document.getElementById("modeToggle");
+      let saved = "exec";
+      try{
+        const v = localStorage.getItem(VIEW_MODE_KEY);
+        if(v === "detail" || v === "exec") saved = v;
+      }catch(e){}
+      setViewMode(saved);
+
+      toggle.addEventListener("change", () => {
+        setViewMode(toggle.checked ? "detail" : "exec");
+      });
+    }
+
+    // =========================
+    // Inputs (bind + formatação)
+    // =========================
+    function wireNumericFormatting(){
+      const els = document.querySelectorAll('input[data-format="int"]');
+      els.forEach(el => {
+        el.addEventListener("blur", () => {
+          const n = parsePTNumber(el.value);
+          el.value = formatPTInt(n);
+        });
+      });
+    }
+
+    function onProdClassChange(){
+      const prodLightEl  = document.getElementById("prodLightInput");
+      const prodMediumEl = document.getElementById("prodMediumInput");
+      const prodHeavyEl  = document.getElementById("prodHeavyInput");
+
+      state.prodLight  = parsePTNumber(prodLightEl?.value);
+      state.prodMedium = parsePTNumber(prodMediumEl?.value);
+      state.prodHeavy  = parsePTNumber(prodHeavyEl?.value);
+
+      refreshProducedFromClass();
+      setUpdatedNow();
+      render();
+    }
+
+    function bindEditableInputs(){
+      const prodLightEl  = document.getElementById("prodLightInput");
+      const prodMediumEl = document.getElementById("prodMediumInput");
+      const prodHeavyEl  = document.getElementById("prodHeavyInput");
+
+      if (prodLightEl)  prodLightEl.addEventListener("input", onProdClassChange);
+      if (prodMediumEl) prodMediumEl.addEventListener("input", onProdClassChange);
+      if (prodHeavyEl)  prodHeavyEl.addEventListener("input", onProdClassChange);
+    }
+
+    function applyFromInputs(){
+      const $ = (id) => document.getElementById(id);
+      const readText = (id) => ($(id)?.value ?? "").trim();
+      const readNum  = (id) => parsePTNumber($(id)?.value);
+
+      // Período + dias úteis manual
+      const periodTxt = readText("periodInput");
+      if(periodTxt) state.period = periodTxt;
+
+      state.bdManual = readNum("bdManualInput") || 0;
+
+      // Planejado
+      state.total  = readNum("totalInput")  || 0;
+      state.light  = readNum("lightInput")  || 0;
+      state.medium = readNum("mediumInput") || 0;
+      state.heavy  = readNum("heavyInput")  || 0;
+
+      // Recebidas (base do card RECEBIDO)
+      state.recvLight  = readNum("recvLightInput")  || 0;
+      state.recvMedium = readNum("recvMediumInput") || 0;
+      state.recvHeavy  = readNum("recvHeavyInput")  || 0;
+
+      // Backlog por classe (para R$)
+      const bL = readNum("backlogLightInput")  || 0;
+      const bM = readNum("backlogMediumInput") || 0;
+      const bH = readNum("backlogHeavyInput")  || 0;
+
+      // Falta por classe (para R$)
+      const lL = readNum("lackLightInput")  || 0;
+      const lM = readNum("lackMediumInput") || 0;
+      const lH = readNum("lackHeavyInput")  || 0;
+
+      state.backlogLight  = bL;
+      state.backlogMedium = bM;
+      state.backlogHeavy  = bH;
+
+      state.lackLight  = lL;
+      state.lackMedium = lM;
+      state.lackHeavy  = lH;
+
+      // Se houver valores por classe, atualiza backlog/lack totais
+      const sumBacklog = bL + bM + bH;
+      const sumLack    = lL + lM + lH;
+
+      if((readText("backlogLightInput") || readText("backlogMediumInput") || readText("backlogHeavyInput"))){
+        state.backlog = sumBacklog;
+      }
+
+      if((readText("lackLightInput") || readText("lackMediumInput") || readText("lackHeavyInput"))){
+        state.lack = sumLack;
+      }
+
+      // Produzido por classe (para gauge)
+      const pL = readNum("prodLightInput")  || 0;
+      const pM = readNum("prodMediumInput") || 0;
+      const pH = readNum("prodHeavyInput")  || 0;
+
+      state.prodLight  = pL;
+      state.prodMedium = pM;
+      state.prodHeavy  = pH;
+
+      const sumProd = pL + pM + pH;
+      if((readText("prodLightInput") || readText("prodMediumInput") || readText("prodHeavyInput"))){
+        state.produced = sumProd;
+      }
+
+      // Se total planejado não veio, soma as classes planejadas
+      if(!state.total) state.total = state.light + state.medium + state.heavy;
+
+      setUpdatedNow();
+      render();
+    }
+
+    function resetInputs(){
+      const ids = [
+        "periodInput","bdManualInput","totalInput","lightInput","mediumInput","heavyInput",
+        "prodLightInput","prodMediumInput","prodHeavyInput",
+        "recvLightInput","recvMediumInput","recvHeavyInput",
+        "backlogLightInput","backlogMediumInput","backlogHeavyInput",
+        "lackLightInput","lackMediumInput","lackHeavyInput"
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.value = "";
+      });
+    }
+
+    function loadDemo(){
+      state.period = "Abril/2026";
+      state.total = 12000;
+      state.light = 11520;
+      state.medium = 360;
+      state.heavy = 120;
+
+      state.bdManual = 21;
+
+      state.backlog = 450;
+      state.lack = 300;
+
+      state.prodLight = 7600;
+      state.prodMedium = 180;
+      state.prodHeavy = 20;
+      state.produced = calcProducedFromClass();
+
+      state.recvLight = 7600;
+      state.recvMedium = 380;
+      state.recvHeavy = 70;
+
+      state.updatedAt = new Date().toISOString();
+
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if(el) el.value = v;
+      };
+
+      setVal("periodInput", state.period);
+      setVal("bdManualInput", formatPTInt(state.bdManual));
+      setVal("totalInput", formatPTInt(state.total));
+      setVal("lightInput", formatPTInt(state.light));
+      setVal("mediumInput", formatPTInt(state.medium));
+      setVal("heavyInput", formatPTInt(state.heavy));
+
+      setVal("prodLightInput", formatPTInt(state.prodLight));
+      setVal("prodMediumInput", formatPTInt(state.prodMedium));
+      setVal("prodHeavyInput", formatPTInt(state.prodHeavy));
+
+      setVal("recvLightInput", formatPTInt(state.recvLight));
+      setVal("recvMediumInput", formatPTInt(state.recvMedium));
+      setVal("recvHeavyInput", formatPTInt(state.recvHeavy));
+
+      render();
+    }
+
+    // =========================
+    // Boot
+    // =========================
+    document.addEventListener("DOMContentLoaded", () => {
+      try{
+        initPptMode();
+        initPptButton();
+
+        const btnApply = document.getElementById("btnApply");
+        if(!btnApply){
+          showDebug("❌ Não encontrei o botão #btnApply. Verifique se o id está correto no HTML.");
+        }else{
+          btnApply.addEventListener("click", () => {
+            try{
+              applyFromInputs();
+            }catch(err){
+              showDebug("❌ Erro dentro do applyFromInputs():\n" + (err?.message || err));
+            }
+          });
+        }
+
+        const btnReset = document.getElementById("btnReset");
+        if(btnReset) btnReset.addEventListener("click", resetInputs);
+
+        const btnDemo = document.getElementById("btnLoadDemo");
+        if(btnDemo) btnDemo.addEventListener("click", loadDemo);
+
+        // period input
+        const periodInput = document.getElementById("periodInput");
+        if(periodInput){
+          periodInput.addEventListener("input", (e) => {
+            state.period = e.target.value.trim();
+            setUpdatedNow();
+            render();
+          });
+        }
+
+        // dias úteis manual
+        const bdManualInput = document.getElementById("bdManualInput");
+        if(bdManualInput){
+          bdManualInput.addEventListener("input", () => {
+            state.bdManual = parsePTNumber(bdManualInput.value);
+            setUpdatedNow();
+            render();
+          });
+        }
+
+        initPanelPersist();
+        initViewToggle();
+        wireNumericFormatting();
+        bindEditableInputs();
+
+        setTotalCardCompact(true);
+        
+
+        render();
+      }catch(e){
+        showDebug("❌ Erro no boot (DOMContentLoaded):\n" + (e?.message || e));
+      }
+    });
+  </script>
+</body>
+</html>
