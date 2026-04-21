@@ -2094,7 +2094,27 @@ h1{
                 </div>
               </div>
             </div>
+            <div class="row">
+  <div class="field">
+    <label for="completedBDInput">Dias úteis completados (manual)</label>
+    <input
+      id="completedBDInput"
+      type="text"
+      inputmode="numeric"
+      data-format="int"
+      placeholder="Ex.: 7"
+    />
+  </div>
 
+  <div class="field">
+    <label style="opacity:.85">Obs.</label>
+    <div class="mini" style="margin-top:0">
+      <span class="pill">
+        Use quando houver troca de folga / trabalho em dia diferente do calendário
+      </span>
+    </div>
+  </div>
+</div>
             <div class="row">
               <div class="field">
                 <label for="totalInput">Total provisionado (planejado)</label>
@@ -2289,6 +2309,7 @@ h1{
       heavy: 0,
 
       bdManual: 0,
+        completedBDManual: 0, // ✅ dias úteis completados (manual)
 
       produced: 0,
       backlog: 0,
@@ -2809,7 +2830,13 @@ function getBusinessDaysFromPeriod(periodText){
     }
   }
 
-  const elapsedBD = countBusinessDaysInRange(monthStart, ref, holidaySet);
+  const elapsedBD_auto =
+  countBusinessDaysInRange(monthStart, ref, holidaySet);
+
+const elapsedBD =
+  (Number(state.completedBDManual) > 0)
+    ? Number(state.completedBDManual)
+    : elapsedBD_auto;
   const plannedToDate = plannedPerDay * elapsedBD;
 
   return {
@@ -3128,6 +3155,8 @@ renderToReceiveMixPills()
       if(periodTxt) state.period = periodTxt;
 
       state.bdManual = readNum("bdManualInput") || 0;
+      state.completedBDManual =
+  readNum("completedBDInput") || 0;
 
       // Planejado
       state.total  = readNum("totalInput")  || 0;
